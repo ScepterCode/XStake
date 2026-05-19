@@ -1,0 +1,92 @@
+{
+  "name": "XStake - Social Betting Platform",
+  "short_name": "XStake",
+  "description": "Transform Twitter arguments into structured wagers with escrow and neutral umpire arbitration",
+  "theme_color": "#1DA1F2",
+  "background_color": "#FFFFFF",
+  "display": "standalone",
+  "orientation": "portrait",
+  "scope": "/",
+  "start_url": "/",
+  "categories": ["social", "finance", "entertainment"],
+  "lang": "en-NG",
+  "icons": [
+    {
+      "src": "/icons/icon-72x72.png.svg",
+      "sizes": "72x72",
+      "type": "image/svg+xml",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icons/icon-96x96.png.svg",
+      "sizes": "96x96",
+      "type": "image/svg+xml",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icons/icon-128x128.png.svg",
+      "sizes": "128x128",
+      "type": "image/svg+xml",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icons/icon-144x144.png.svg",
+      "sizes": "144x144",
+      "type": "image/svg+xml",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icons/icon-152x152.png.svg",
+      "sizes": "152x152",
+      "type": "image/svg+xml",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icons/icon-192x192.png.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icons/icon-384x384.png.svg",
+      "sizes": "384x384",
+      "type": "image/svg+xml",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icons/icon-512x512.png.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Create Bet",
+      "short_name": "Create",
+      "description": "Create a new betting proposal",
+      "url": "/create-bet",
+      "icons": [{ "src": "/icons/shortcut-create.png.svg", "sizes": "96x96", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "My Bets",
+      "short_name": "Bets",
+      "description": "View your betting history",
+      "url": "/my-bets",
+      "icons": [{ "src": "/icons/shortcut-bets.png.svg", "sizes": "96x96", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Wallet",
+      "short_name": "Wallet",
+      "description": "Manage your wallet and funds",
+      "url": "/wallet",
+      "icons": [{ "src": "/icons/shortcut-wallet.png.svg", "sizes": "96x96", "type": "image/svg+xml" }]
+    }
+  ]
+}

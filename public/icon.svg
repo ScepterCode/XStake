@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="512" height="512" fill="#1DA1F2" rx="76.8"/>
+  
+  <!-- Icon content -->
+  <text 
+    x="50%" 
+    y="50%" 
+    font-family="Arial, sans-serif" 
+    font-size="307" 
+    font-weight="bold" 
+    fill="#FFFFFF" 
+    text-anchor="middle" 
+    dominant-baseline="central"
+  >X</text>
+  
+  <!-- Border for better visibility -->
+  <rect 
+    width="512" 
+    height="512" 
+    fill="none" 
+    stroke="rgba(0,0,0,0.1)" 
+    stroke-width="25" 
+    rx="76.8"
+  />
+</svg>
