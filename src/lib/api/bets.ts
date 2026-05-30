@@ -17,6 +17,7 @@ export interface CreateBetData {
   category: 'sports' | 'politics' | 'crypto' | 'entertainment' | 'other';
   deadline: string;
   proposed_umpires?: string[];
+  invited_username?: string; // Optional username for bet invitation (Subtask 3.8)
 }
 
 export interface BetFilters {

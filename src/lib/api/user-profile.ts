@@ -18,6 +18,10 @@ export interface UserProfile {
   id: string;
   twitter_handle: string;
   display_name: string | null;
+  username?: string | null;
+  username_lowercase?: string | null;
+  username_set_at?: string | null;
+  username_change_count?: number;
   phone_number?: string | null;
   phone_verified: boolean;
   reputation_score: number;
@@ -237,6 +241,10 @@ export async function getUserProfileDirect(userId?: string): Promise<UserProfile
       id,
       twitter_handle,
       display_name,
+      username,
+      username_lowercase,
+      username_set_at,
+      username_change_count,
       phone_number,
       phone_verified,
       reputation_score,
@@ -307,6 +315,10 @@ export async function updateUserProfileDirect(updateData: UpdateProfileData): Pr
       id,
       twitter_handle,
       display_name,
+      username,
+      username_lowercase,
+      username_set_at,
+      username_change_count,
       phone_number,
       phone_verified,
       reputation_score,
@@ -394,4 +406,133 @@ export function subscribeToProfileUpdates(
   return () => {
     subscription.unsubscribe();
   };
+}
+
+/**
+ * Username update result
+ */
+export interface UsernameUpdateResult {
+  success: boolean;
+  username?: string;
+  message?: string;
+  error?: string;
+  suggestions?: string[];
+}
+
+/**
+ * Update the current user's username
+ * 
+ * @param newUsername - New username to set (3-20 chars, alphanumeric + underscore)
+ * @returns Username update result with success status and optional suggestions
+ * @throws Error if validation fails or API request fails
+ */
+export async function updateUsername(newUsername: string): Promise<UsernameUpdateResult> {
+  const supabase = createClient();
+
+  // Get current session
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+
+  if (sessionError || !session) {
+    throw new Error('No active session. Please log in.');
+  }
+
+  // Client-side validation
+  if (!newUsername || newUsername.trim().length < 3) {
+    return {
+      success: false,
+      error: 'Username must be at least 3 characters',
+    };
+  }
+
+  if (newUsername.trim().length > 20) {
+    return {
+      success: false,
+      error: 'Username must be 20 characters or less',
+    };
+  }
+
+  const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+  if (!usernameRegex.test(newUsername.trim())) {
+    return {
+      success: false,
+      error: 'Username can only contain letters, numbers, and underscores',
+    };
+  }
+
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/update-username`,
+      {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ username: newUsername.trim() }),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      // Handle specific error cases
+      if (result.error?.code === 'USERNAME_TAKEN' && result.error?.details?.suggestions) {
+        return {
+          success: false,
+          error: result.error.message,
+          suggestions: result.error.details.suggestions,
+        };
+      }
+
+      return {
+        success: false,
+        error: result.error?.message || 'Failed to update username',
+      };
+    }
+
+    if (!result.success || !result.data) {
+      return {
+        success: false,
+        error: result.error?.message || 'Failed to update username',
+      };
+    }
+
+    return {
+      success: true,
+      username: result.data.username,
+      message: result.data.message,
+    };
+  } catch (error) {
+    console.error('Error updating username:', error);
+    throw error;
+  }
+}
+
+/**
+ * Validate username format (client-side)
+ * 
+ * @param username - Username to validate
+ * @returns Validation result with error message if invalid
+ */
+export function validateUsernameFormat(username: string): { valid: boolean; error?: string } {
+  if (!username || username.trim().length === 0) {
+    return { valid: false, error: 'Username is required' };
+  }
+
+  const trimmed = username.trim();
+
+  if (trimmed.length < 3) {
+    return { valid: false, error: 'Username must be at least 3 characters' };
+  }
+
+  if (trimmed.length > 20) {
+    return { valid: false, error: 'Username must be 20 characters or less' };
+  }
+
+  const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+  if (!usernameRegex.test(trimmed)) {
+    return { valid: false, error: 'Username can only contain letters, numbers, and underscores' };
+  }
+
+  return { valid: true };
 }

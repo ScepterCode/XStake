@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * BetCreationForm Component
@@ -19,8 +19,8 @@ const CATEGORIES = [
   { value: 'other', label: 'Other', icon: '📌' },
 ] as const;
 
-const MIN_STAKE = 100;
-const MAX_STAKE = 1000000;
+const MIN_STAKE = 500;
+const MAX_STAKE = 100000;
 
 export default function BetCreationForm() {
   const router = useRouter();
@@ -49,6 +49,7 @@ export default function BetCreationForm() {
       newErrors.title = 'Title must be less than 200 characters';
     }
 
+
     if (!formData.description.trim()) {
       newErrors.description = 'Description is required';
     } else if (formData.description.length < 20) {
@@ -68,8 +69,8 @@ export default function BetCreationForm() {
     } else {
       const deadlineDate = new Date(formData.deadline);
       const now = new Date();
-      const minDeadline = new Date(now.getTime() + 60 * 60 * 1000);
-      const maxDeadline = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+      const minDeadline = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour from now
+      const maxDeadline = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days from now
 
       if (deadlineDate < minDeadline) {
         newErrors.deadline = 'Deadline must be at least 1 hour from now';
@@ -101,6 +102,7 @@ export default function BetCreationForm() {
         return;
       }
 
+      // Success - redirect to bet details
       if (result.data?.bet) {
         router.push(`/bets/${result.data.bet.id}`);
       } else {
@@ -120,6 +122,7 @@ export default function BetCreationForm() {
       ...prev,
       [name]: name === 'stake_amount' ? parseFloat(value) || 0 : value,
     }));
+    // Clear error for this field
     if (errors[name]) {
       setErrors((prev) => {
         const newErrors = { ...prev };
@@ -129,6 +132,7 @@ export default function BetCreationForm() {
     }
   };
 
+
   return (
     <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-md p-6 space-y-6">
       {error && (
@@ -137,6 +141,7 @@ export default function BetCreationForm() {
         </div>
       )}
 
+      {/* Title */}
       <div>
         <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
           Bet Title *
@@ -158,6 +163,7 @@ export default function BetCreationForm() {
         )}
       </div>
 
+      {/* Description */}
       <div>
         <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
           Description *
@@ -179,6 +185,7 @@ export default function BetCreationForm() {
         )}
       </div>
 
+      {/* Category */}
       <div>
         <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-2">
           Category *
@@ -199,6 +206,8 @@ export default function BetCreationForm() {
         </select>
       </div>
 
+
+      {/* Stake Amount */}
       <div>
         <label htmlFor="stake_amount" className="block text-sm font-medium text-gray-700 mb-2">
           Stake Amount (NGN) *
@@ -225,6 +234,7 @@ export default function BetCreationForm() {
         </p>
       </div>
 
+      {/* Deadline */}
       <div>
         <label htmlFor="deadline" className="block text-sm font-medium text-gray-700 mb-2">
           Deadline *
@@ -248,6 +258,7 @@ export default function BetCreationForm() {
         </p>
       </div>
 
+      {/* Submit Button */}
       <div className="flex gap-4 pt-4">
         <button
           type="button"

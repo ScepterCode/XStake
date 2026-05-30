@@ -17,6 +17,7 @@ interface CreateBetRequest {
   category: 'sports' | 'politics' | 'crypto' | 'entertainment' | 'other';
   deadline: string;
   proposed_umpires?: string[];
+  invited_username?: string; // Optional username for bet invitation (Subtask 3.1)
 }
 
 Deno.serve(async (req) => {
@@ -94,7 +95,7 @@ Deno.serve(async (req) => {
     // Get user profile
     const { data: userProfile, error: userError } = await supabase
       .from('users')
-      .select('id, account_status, total_bets_created')
+      .select('id, account_status, total_bets_created, username')
       .eq('id', user.id)
       .single();
 
@@ -106,9 +107,6 @@ Deno.serve(async (req) => {
     if (userProfile.account_status !== 'active') {
       return errorResponse('FORBIDDEN', 'Account is not active', 403);
     }
-
-    // Calculate expires_at (7 days from now)
-    const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
     // Use service role client for database operations
     const supabaseAdmin = createClient(
@@ -122,6 +120,63 @@ Deno.serve(async (req) => {
       }
     );
 
+    // Subtask 3.2 & 3.3: Validate invited user if username provided
+    let invitedUser: { id: string; username: string; account_status: string } | null = null;
+    if (body.invited_username) {
+      const invitedUsername = body.invited_username.trim().toLowerCase();
+      
+      // Validate username format
+      if (!/^[a-z0-9_]{3,20}$/.test(invitedUsername)) {
+        return errorResponse('VALIDATION_ERROR', 'Invalid username format', 400);
+      }
+
+      // Subtask 3.2: Look up user by username
+      const { data: foundUser, error: userLookupError } = await supabaseAdmin
+        .from('users')
+        .select('id, username, account_status')
+        .eq('username_lowercase', invitedUsername)
+        .single();
+
+      if (userLookupError || !foundUser) {
+        return errorResponse('NOT_FOUND', `User @${body.invited_username} not found`, 404);
+      }
+
+      // Subtask 3.3: Validate invited user
+      if (foundUser.id === user.id) {
+        return errorResponse('VALIDATION_ERROR', 'Cannot invite yourself to a bet', 400);
+      }
+
+      if (foundUser.account_status !== 'active') {
+        return errorResponse('VALIDATION_ERROR', 'Invited user account is not active', 400);
+      }
+
+      invitedUser = foundUser;
+
+      // Subtask 3.7: Check rate limiting (10 invitations per day)
+      const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const { count: invitationCount, error: countError } = await supabaseAdmin
+        .from('bet_invitations')
+        .select('id', { count: 'exact', head: true })
+        .eq('inviter_id', user.id)
+        .gte('created_at', oneDayAgo.toISOString());
+
+      if (countError) {
+        console.error('Error checking invitation count:', countError);
+      } else if (invitationCount !== null && invitationCount >= 10) {
+        return errorResponse(
+          'RATE_LIMIT_EXCEEDED',
+          'You have reached the maximum of 10 invitations per day. Please try again tomorrow.',
+          429
+        );
+      }
+    }
+
+    // Calculate expires_at (7 days from now)
+    const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    // Subtask 3.4: Create bet with "pending" status when invitation sent, otherwise "proposed"
+    const betStatus = invitedUser ? 'pending' : 'proposed';
+    
     // Create the bet
     const { data: bet, error: betError } = await supabaseAdmin
       .from('bets')
@@ -132,7 +187,7 @@ Deno.serve(async (req) => {
         stake_amount: body.stake_amount,
         category: body.category,
         deadline: deadline.toISOString(),
-        status: 'proposed',
+        status: betStatus,
         expires_at: expiresAt.toISOString(),
       })
       .select()
@@ -141,6 +196,45 @@ Deno.serve(async (req) => {
     if (betError) {
       console.error('Error creating bet:', betError);
       return errorResponse('INTERNAL_ERROR', 'Failed to create bet', 500);
+    }
+
+    // Subtask 3.5 & 3.6: Create bet_invitation record and send notification if user invited
+    if (invitedUser) {
+      // Create invitation record
+      const { data: invitation, error: invitationError } = await supabaseAdmin
+        .from('bet_invitations')
+        .insert({
+          bet_id: bet.id,
+          invited_user_id: invitedUser.id,
+          inviter_id: user.id,
+          status: 'pending',
+          expires_at: expiresAt.toISOString(),
+        })
+        .select()
+        .single();
+
+      if (invitationError) {
+        console.error('Error creating invitation:', invitationError);
+        // Rollback bet creation
+        await supabaseAdmin.from('bets').delete().eq('id', bet.id);
+        return errorResponse('INTERNAL_ERROR', 'Failed to create bet invitation', 500);
+      }
+
+      // Send invitation notification to invited user
+      const inviterUsername = userProfile.username || 'A user';
+      await supabaseAdmin.from('notifications').insert({
+        user_id: invitedUser.id,
+        bet_id: bet.id,
+        notification_type: 'bet_invitation',
+        title: 'Bet Invitation',
+        message: `@${inviterUsername} invited you to a bet: "${body.title.trim()}"`,
+        metadata: {
+          invitation_id: invitation.id,
+          inviter_username: inviterUsername,
+          stake_amount: bet.stake_amount,
+          expires_at: expiresAt.toISOString(),
+        },
+      });
     }
 
     // If umpires are proposed, create umpire assignments
@@ -173,18 +267,28 @@ Deno.serve(async (req) => {
 
     // Create notification for the creator
     const betTitle = body.title.trim();
+    const notificationMessage = invitedUser
+      ? `Your bet "${betTitle}" has been created and invitation sent to @${invitedUser.username}.`
+      : `Your bet "${betTitle}" has been created and is now visible to others.`;
+    
     await supabaseAdmin.from('notifications').insert({
       user_id: user.id,
       bet_id: bet.id,
       notification_type: 'bet_proposal',
       title: 'Bet Created',
-      message: `Your bet "${betTitle}" has been created and is now visible to others.`,
+      message: notificationMessage,
     });
+
+    // Subtask 3.9: Return appropriate message based on invitation
+    const responseMessage = invitedUser
+      ? `Bet created successfully and invitation sent to @${invitedUser.username}`
+      : 'Bet created successfully';
 
     return successResponse(
       {
         bet,
-        message: 'Bet created successfully',
+        invitation: invitedUser ? { invited_username: invitedUser.username } : null,
+        message: responseMessage,
       },
       201
     );

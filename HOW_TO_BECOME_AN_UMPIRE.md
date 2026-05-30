@@ -50,7 +50,7 @@ Once the database is updated:
 
 ### Umpire Selection Criteria (For Bets)
 
-When users need an umpire for bet resolution, the system selects from users who meet:
+When users need an umpire for bet                                                                                                                                                                                                                                                            , the system selects from users who meet:
 - `is_umpire = true`
 - `umpire_verified = true`
 - `reputation_score ≥ 80`
